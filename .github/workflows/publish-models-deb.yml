@@ -1,0 +1,27 @@
+name: Publish Tarik models Debian package
+on:
+  push:
+    paths:
+      - 'models-package-parts/**'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify original package
+        run: |
+          cat models-package-parts/part-* > tarik-modeller_1.1_all.deb
+          echo '95352bb464b60accf8cd08caaf75366e7041cc1e8574266f53cef00d2ba4f840  tarik-modeller_1.1_all.deb' | sha256sum -c -
+      - name: Publish package and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r models-package-parts
+          git add tarik-modeller_1.1_all.deb
+          git commit -m 'Publish verified Tarik models Debian package v1.1'
+          git push
+          gh release create modeller-v1.1 tarik-modeller_1.1_all.deb --target "$(git rev-parse HEAD)" --title 'Tarik modeller v1.1' --notes 'Original architecture-independent Debian package, SHA-256 verified.'
