@@ -1,0 +1,27 @@
+name: Publish Debian package
+on:
+  push:
+    paths:
+      - 'package-parts/**'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify original package
+        run: |
+          cat package-parts/part-* > tarik-tahtayi-ac_0.6.3_amd64.deb
+          echo 'db87d41300bb3f957f4d156442f448f0267b2c99935aacf089e2c6a67eb73f97  tarik-tahtayi-ac_0.6.3_amd64.deb' | sha256sum -c -
+      - name: Publish package and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r package-parts
+          git add tarik-tahtayi-ac_0.6.3_amd64.deb
+          git commit -m 'Publish verified Debian package v0.6.3'
+          git push
+          gh release create v0.6.3 tarik-tahtayi-ac_0.6.3_amd64.deb --target "$(git rev-parse HEAD)" --title 'v0.6.3' --notes 'Linux amd64 Debian package'
